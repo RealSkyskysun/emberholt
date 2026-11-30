@@ -52,6 +52,12 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 `screenshots/` holds renders of the game's own canvas, taken from staged scenes the game reaches
 through its real simulation (`?shot=start|day|night|build&seed=N`, listed in `shots.json`).
 
+```sh
+node serve.ts --port 8123 &
+node tools/shots.mjs --port 8123      # writes screenshots/ over the DevTools protocol
+node tools/playtest.mjs --port 8123  # drives real input: start, walk, gather, build, night
+```
+
 ## Layout
 
 ```

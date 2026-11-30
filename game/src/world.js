@@ -217,11 +217,23 @@ export function createWorld(rng) {
   function placeBuilding(kind, x, y, free = false) {
     const cost = BUILD[kind];
     if (!cost) return false;
-    if (isWater(x, y)) return false;
-    if (Math.hypot(x - state.player.x, y - state.player.y) > 220) return false;
+    if (isWater(x, y)) {
+      say('Not on water.', 1.5);
+      return false;
+    }
+    if (Math.hypot(x - state.player.x, y - state.player.y) > 220) {
+      say('Too far away to build there.', 1.5);
+      return false;
+    }
     for (const other of state.buildings) {
-      if (Math.hypot(other.x - x, other.y - y) < cost.radius * 1.1 && kind !== 'wall') return false;
-      if (kind === 'wall' && Math.hypot(other.x - x, other.y - y) < 30) return false;
+      if (Math.hypot(other.x - x, other.y - y) < cost.radius * 1.1 && kind !== 'wall') {
+        say('Something already stands there.', 1.5);
+        return false;
+      }
+      if (kind === 'wall' && Math.hypot(other.x - x, other.y - y) < 30) {
+        say('Something already stands there.', 1.5);
+        return false;
+      }
     }
     if (!free) {
       if (state.inventory.wood < cost.wood) {

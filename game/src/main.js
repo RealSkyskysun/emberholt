@@ -28,6 +28,9 @@ const renderer = createRenderer(canvas);
 state.tiles = world.tiles;
 state.camera = world.camera(FIELD.width, FIELD.height);
 
+// A handle for tools/playtest.mjs, and for poking at a run from the console.
+window.__emberholt = { world, state, screen: SCREEN_TITLE };
+
 function readBest() {
   try {
     return Number.parseInt(window.localStorage.getItem(BEST_KEY) ?? '0', 10) || 0;
@@ -73,6 +76,8 @@ function runGame() {
   let accumulator = 0;
   let last = performance.now();
   let pointer = { x: state.player.x, y: state.player.y };
+  /** A click waits here until a step can take it: a frame that lands between steps must not drop it. */
+  let pendingClick = false;
 
   function startGame() {
     world.reset();
@@ -113,28 +118,17 @@ function runGame() {
     if (input.consume('KeyR') && screen === SCREEN_PLAY) world.refuel();
   }
 
-  function step() {
-    const clicks = input.takeClicks();
-    const aimX = pointer.x;
-    const aimY = pointer.y;
-    if (clicks > 0) {
-      if (screen === SCREEN_TITLE || screen === SCREEN_DEAD) {
-        startGame();
-      } else if (screen === SCREEN_PLAY) {
-        world.step(STEP, {
-          mx: input.moveX(),
-          my: input.moveY(),
-          gather: input.gather(),
-          eat: input.eat(),
-          clicked: true,
-          aimX,
-          aimY,
-        });
-        if (state.events.died) endGame();
-        return;
-      }
-    }
-    world.step(STEP, { mx: input.moveX(), my: input.moveY(), gather: input.gather(), eat: input.eat() });
+  /** One simulation step. `clicked` is true on the first step after a click, so a click places or swings once. */
+  function step(clicked) {
+    world.step(STEP, {
+      mx: input.moveX(),
+      my: input.moveY(),
+      gather: input.gather(),
+      eat: input.eat(),
+      clicked,
+      aimX: pointer.x,
+      aimY: pointer.y,
+    });
     if (state.events.died) endGame();
   }
 
@@ -148,17 +142,28 @@ function runGame() {
     state.camera = world.camera(FIELD.width, FIELD.height);
     pointer = { x: field.x + state.camera.x, y: field.y + state.camera.y };
 
+    // A click starts a run from the title or the death screen; in play it is the step's one click.
+    let clicked = input.takeClicks() > 0;
+    if (clicked && (screen === SCREEN_TITLE || screen === SCREEN_DEAD)) {
+      startGame();
+      clicked = false;
+    }
+    if (clicked) pendingClick = true;
     if (screen === SCREEN_PLAY) {
       while (accumulator >= STEP) {
-        step();
+        step(pendingClick);
+        pendingClick = false;
         accumulator -= STEP;
         if (screen !== SCREEN_PLAY) break;
       }
     } else {
       accumulator = 0;
+      pendingClick = false;
     }
     input.endFrame();
 
+    window.__emberholt.screen = screen;
+    window.__emberholt.pointer = pointer;
     renderer.draw(state, screen, best, screen === SCREEN_PLAY ? pointer : null);
   }
 
