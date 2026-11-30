@@ -1,0 +1,6 @@
+[
+  { "name": "1-camp.jpg", "query": "?shot=day&seed=7" },
+  { "name": "2-night-siege.jpg", "query": "?shot=night&seed=7" },
+  { "name": "3-building.jpg", "query": "?shot=build&seed=7" },
+  { "name": "4-title.jpg", "query": "?shot=start&seed=7" }
+]
